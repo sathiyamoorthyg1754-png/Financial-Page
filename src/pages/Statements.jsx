@@ -5,23 +5,25 @@ import {
   ArrowUp, ArrowDown, ArrowLeftRight, Coins, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight,
   ArrowUpDown,
 } from 'lucide-react'
-import { FINANCIAL_YEARS, DEFAULT_FY, fyBounds, fyDisplay, PAYMENT_TYPE_LABEL, RECORDS } from '../data/records.js'
+import { financialYears, latestDataFy, fyBounds, fyDisplay, PAYMENT_TYPE_LABEL, RECORDS } from '../data/records.js'
+import { useRecords } from '../data/store.jsx'
 import { filterRecords, summarize, closingBalance } from '../utils/finance.js'
 import { rupee, amount2, num, dmy, dMonY } from '../utils/format.js'
 const loadExporters = () => import('../utils/exporters.js')
 import { Field, Segmented, PaymentType, CategoryPill, TypePill, DateField } from '../components/ui.jsx'
 import UploadPanel from '../components/UploadPanel.jsx'
 
-const initial = () => ({
-  fy: DEFAULT_FY,
+const initial = (fy = latestDataFy()) => ({
+  fy,
   paymentType: 'all',
   txType: 'all',
-  ...fyBounds(DEFAULT_FY),
+  ...fyBounds(fy),
   search: '',
 })
 
 export default function Statements() {
   const location = useLocation()
+  const { version } = useRecords()
   const [tab, setTab] = useState(location.state?.tab === 'upload' ? 'upload' : 'records')
   const [f, setF] = useState(initial)
   const [sortAsc, setSortAsc] = useState(true)
@@ -43,10 +45,10 @@ export default function Statements() {
       search: f.search,
     })
     return sortAsc ? list : [...list].reverse()
-  }, [f, sortAsc])
+  }, [f, sortAsc, version]) // eslint-disable-line react-hooks/exhaustive-deps -- version: records reloaded
 
   const totals = useMemo(() => summarize(records), [records])
-  const closing = useMemo(() => closingBalance(f.to), [f.to])
+  const closing = useMemo(() => closingBalance(f.to), [f.to, version]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const pages = Math.max(1, Math.ceil(records.length / perPage))
   const cur = Math.min(page, pages)
@@ -112,14 +114,22 @@ export default function Statements() {
       </div>
 
       {tab === 'upload' ? (
-        <UploadPanel />
+        <UploadPanel
+          onImported={(recs) => {
+            // Point the records view at the newest FY in the file just imported.
+            const fy = recs.reduce((m, r) => (r.fy > m ? r.fy : m), recs[0]?.fy || latestDataFy())
+            setF(initial(fy))
+            setPage(1)
+          }}
+          onDone={() => setTab('records')}
+        />
       ) : (
         <>
           <div className="filters card">
             <Field label="FY Year">
               <select value={f.fy} onChange={(e) => set({ fy: e.target.value, ...fyBounds(e.target.value) })}>
                 <option value="all">All</option>
-                {FINANCIAL_YEARS.map((y) => (
+                {financialYears().map((y) => (
                   <option key={y} value={y}>{fyDisplay(y)}</option>
                 ))}
               </select>

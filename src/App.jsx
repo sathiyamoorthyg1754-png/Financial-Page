@@ -7,6 +7,7 @@ import Calculator from './pages/Calculator.jsx'
 import Account from './pages/Account.jsx'
 import Login from './pages/Login.jsx'
 import { AuthProvider, useAuth } from './auth.jsx'
+import { RecordsProvider } from './data/store.jsx'
 
 function Splash() {
   return (
@@ -37,6 +38,7 @@ function LoginRoute() {
 export default function App() {
   return (
     <AuthProvider>
+      <RecordsProvider>
       <BrowserRouter>
         <Routes>
           <Route path="login" element={<LoginRoute />} />
@@ -50,6 +52,7 @@ export default function App() {
           </Route>
         </Routes>
       </BrowserRouter>
+      </RecordsProvider>
     </AuthProvider>
   )
 }

@@ -8,7 +8,8 @@ import {
   Coins, ShoppingCart, TrendingUp, Percent, ChartColumn, FileSpreadsheet, FileDown, RefreshCw,
   ArrowUp, ArrowDown, ArrowRight,
 } from 'lucide-react'
-import { FINANCIAL_YEARS, DEFAULT_FY, fyMonths, fyDisplay, RECORDS } from '../data/records.js'
+import { financialYears, latestDataFy, fyMonths, fyDisplay, RECORDS } from '../data/records.js'
+import { useRecords } from '../data/store.jsx'
 import {
   filterRecords, summarize, monthlySeries, expenseByCategory, previousFy,
 } from '../utils/finance.js'
@@ -17,18 +18,20 @@ const loadExporters = () => import('../utils/exporters.js')
 import { CHART, chartProps, ChartDefs } from '../chartTheme.jsx'
 import { KpiCard, Segmented, Field, Card, PaymentType, TypePill } from '../components/ui.jsx'
 
-const LAST_DATE = RECORDS.length ? RECORDS[RECORDS.length - 1].date : null
 
 export default function Dashboard() {
   const c = CHART
   const cp = chartProps(c)
   const PIE_COLORS = c.pie
-  const [fy, setFy] = useState(DEFAULT_FY)
+  const { version } = useRecords()
+  const FINANCIAL_YEARS = financialYears()
+  const LAST_DATE = RECORDS.length ? RECORDS[RECORDS.length - 1].date : null
+  const [fy, setFy] = useState(latestDataFy)
   const [month, setMonth] = useState('all')
   const [paymentType, setPaymentType] = useState('all')
   const [txType, setTxType] = useState('all')
   const [compare, setCompare] = useState(true)
-  const [compareFy, setCompareFy] = useState(previousFy(DEFAULT_FY))
+  const [compareFy, setCompareFy] = useState(() => previousFy(latestDataFy()))
   const [trendMode, setTrendMode] = useState('volume')
 
   const otherFys = FINANCIAL_YEARS.filter((y) => y !== fy)
@@ -76,7 +79,7 @@ export default function Dashboard() {
       recent: typed.slice(-5).reverse(),
       trend,
     }
-  }, [fy, month, paymentType, txType, cmpFy, cmpMonth])
+  }, [fy, month, paymentType, txType, cmpFy, cmpMonth, version]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const { s, p } = data
   const vs = cmpFy ? `vs FY ${cmpFy}` : ''

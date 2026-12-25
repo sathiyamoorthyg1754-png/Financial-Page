@@ -6,7 +6,8 @@ import {
   Coins, ShoppingCart, TrendingUp, Percent, ChartColumn, Target, ChartNoAxesCombined, Scale, Layers,
   ArrowUp, ArrowDown, RotateCcw, Info, Database,
 } from 'lucide-react'
-import { FINANCIAL_YEARS, DEFAULT_FY, fyMonths, fyDisplay } from '../data/records.js'
+import { financialYears, latestDataFy, fyMonths, fyDisplay } from '../data/records.js'
+import { useRecords } from '../data/store.jsx'
 import {
   filterRecords, summarize, monthlySeries, estimateProfit, projectNextFy, breakEven, targetSales, scenarioTable,
 } from '../utils/finance.js'
@@ -27,8 +28,10 @@ const TS_DEFAULT = { desiredProfit: 0, margin: 0, otherExpenses: 0 }
 export default function Calculator() {
   const c = CHART
   const cp = chartProps(c)
-  const [baseFy, setBaseFy] = useState(DEFAULT_FY)
-  const base = useMemo(() => summarize(filterRecords({ fy: baseFy })), [baseFy])
+  const { version } = useRecords()
+  const FINANCIAL_YEARS = financialYears()
+  const [baseFy, setBaseFy] = useState(latestDataFy)
+  const base = useMemo(() => summarize(filterRecords({ fy: baseFy })), [baseFy, version]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const [pf, setPf] = useState(PROFIT_DEFAULT)
   const [pj, setPj] = useState(PROJ_DEFAULT)
@@ -232,7 +235,8 @@ export default function Calculator() {
 }
 
 function CustomProjection({ baseFy, projFy, baseMargin }) {
-  const baseSeries = useMemo(() => monthlySeries(baseFy), [baseFy])
+  const { version } = useRecords()
+  const baseSeries = useMemo(() => monthlySeries(baseFy), [baseFy, version]) // eslint-disable-line react-hooks/exhaustive-deps
   const months = fyMonths(projFy)
   const [state, setState] = useState(() => ({
     key: baseFy,

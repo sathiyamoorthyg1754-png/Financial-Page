@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import { APP_USER } from '../config.js'
 import { useAuth, profileOf } from '../auth.jsx'
+import { useRecords } from '../data/store.jsx'
 
 const NAV = [
   { to: '/', label: 'Home', icon: House, end: true },
@@ -48,6 +49,7 @@ export default function Layout() {
   const [collapsed, setCollapsed] = useState(true)
   const { pathname } = useLocation()
   const { user, signOut } = useAuth()
+  const data = useRecords()
   const t = TITLES[pathname] || TITLES['/']
 
   const toggle = () => {
@@ -105,7 +107,14 @@ export default function Layout() {
           </div>
         </header>
         <div className="content">
-          <Outlet />
+          {data.status === 'loading' ? (
+            <div className="content-loading"><span className="spinner" /> Loading your data…</div>
+          ) : (
+            <>
+              {data.status === 'error' && <div className="alert alert-red db-alert">{data.error}</div>}
+              <Outlet />
+            </>
+          )}
         </div>
       </main>
     </div>

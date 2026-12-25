@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { LayoutDashboard, FileText, Calculator, ArrowRight, Coins, TrendingUp, Percent, Upload } from 'lucide-react'
-import { DEFAULT_FY, RECORDS } from '../data/records.js'
+import { latestDataFy, fyDisplay, RECORDS } from '../data/records.js'
+import { useRecords } from '../data/store.jsx'
 import { filterRecords, summarize } from '../utils/finance.js'
 import { rupeeShort, pct } from '../utils/format.js'
 import { useAuth, profileOf } from '../auth.jsx'
@@ -23,13 +24,15 @@ const MODULES = [
 export default function Home() {
   const { user } = useAuth()
   const firstName = profileOf(user).name.split(' ')[0]
-  const s = summarize(filterRecords({ fy: DEFAULT_FY }))
+  useRecords() // re-render when data changes
+  const homeFy = latestDataFy()
+  const s = summarize(filterRecords({ fy: homeFy }))
   return (
     <div className="page">
       <section className="welcome card">
         <div>
           <h2>Welcome back, {firstName} 👋</h2>
-          <p>Here is how your business did in FY {DEFAULT_FY}. Pick a module to dig in.</p>
+          <p>Here is how your business did in FY {fyDisplay(homeFy)}. Pick a module to dig in.</p>
         </div>
         <div className="welcome-stats">
           <div><Coins size={18} /><span>Revenue</span><strong>{rupeeShort(s.revenue)}</strong></div>

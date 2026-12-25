@@ -1,14 +1,23 @@
-// Transaction records store.
-// A fresh account starts empty: every total, chart and table shows 0 until
-// bank / Paytm statements are imported. When the backend is built, load the
-// approved records from it into RECORDS (same shape as below).
+// Transaction records of the signed-in user.
+// Loaded from Firestore by src/data/store.jsx (setRecords). A fresh account is
+// empty, so every total, chart and table shows 0 until statements are imported.
 //
 // Record shape:
-// { id, date: 'YYYY-MM-DD', fy: '2026-27', paymentType: 'Paytm'|'UPI'|'Bank',
+// { id, date: 'YYYY-MM-DD', time: 'HH:MM:SS', fy: '2026-27', paymentType: 'Paytm'|'UPI'|'Bank',
 //   remarks, category, type: 'Income'|'Expense'|'Transfer',
-//   credit, debit, balance (bank balance or null), ref }
+//   credit, debit, balance (bank balance or null), ref, batchId, sourceRow }
 
-export const RECORDS = []
+// Kept sorted by date and time. Other modules read this live binding.
+export let RECORDS = []
+
+export function setRecords(list) {
+  RECORDS = [...list].sort(
+    (a, b) =>
+      a.date.localeCompare(b.date) ||
+      (a.time || '').localeCompare(b.time || '') ||
+      (a.sourceRow || 0) - (b.sourceRow || 0),
+  )
+}
 
 export const PAYMENT_TYPE_LABEL = {
   Paytm: 'Paytm Business',
@@ -33,13 +42,13 @@ export const FIRST_FY_START = 2022
 // Every FY from 2022-23 up to the current one, oldest first. Worked out from
 // today's date, so each new FY appears by itself on 1 April.
 export const DEFAULT_FY = fyOf()
-export const FINANCIAL_YEARS = (() => {
+export function financialYears() {
   const current = Number(DEFAULT_FY.slice(0, 4))
   const set = new Set()
   for (let y = FIRST_FY_START; y <= current; y++) set.add(fyLabel(y))
-  RECORDS.forEach((r) => set.add(r.fy)) // older records still get their year
+  RECORDS.forEach((r) => set.add(r.fy)) // older imported records still get their year
   return [...set].sort()
-})()
+}
 
 // "2022-23" -> "2022 - 2023"; "all" -> "All"
 export function fyDisplay(fy) {
@@ -48,10 +57,16 @@ export function fyDisplay(fy) {
   return `${y} - ${y + 1}`
 }
 
+// The FY to open pages on: the newest FY with records, else the current FY.
+export function latestDataFy() {
+  return RECORDS.length ? RECORDS[RECORDS.length - 1].fy : DEFAULT_FY
+}
+
 export function fyBounds(fy) {
   if (fy === 'all') {
-    const first = FINANCIAL_YEARS[0]
-    const last = FINANCIAL_YEARS[FINANCIAL_YEARS.length - 1]
+    const years = financialYears()
+    const first = years[0]
+    const last = years[years.length - 1]
     return { from: fyBounds(first).from, to: fyBounds(last).to }
   }
   const y = Number(fy.slice(0, 4))
